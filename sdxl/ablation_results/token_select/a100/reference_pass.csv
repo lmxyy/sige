@@ -1,0 +1,3 @@
+variant,full_pass_ms,full_pass_std_ms,set_masks_and_select_ms
+ref_plain,180.31,0.12,14.47
+ref_capture_attn,186.28,0.22,15.74

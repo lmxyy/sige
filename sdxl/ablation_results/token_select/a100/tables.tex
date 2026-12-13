@@ -1,0 +1,558 @@
+\begin{table}[t]
+\centering
+\small
+\caption{One CFG U-Net call on the edited latent (A100, 512 px, fp32), speedup vs. dense SDXL; quality = whole-image PSNR / LPIPS of the full SDEdit output vs. dense SDXL, mean $\pm$ std over 3 prompts. Random k is the ablation with the same token budget as attention k.}
+\label{tab:tok_main}
+\begin{tabular}{rlrrrrr}
+\toprule
+Edit & Method & Tokens (16$\times$16) & Latency (ms) & Speedup & PSNR $\uparrow$ & LPIPS $\downarrow$ \\
+\midrule
+5\% & Dense SDXL & 256 & 180.5 & 1.00$\times$ & -- & -- \\
+ & SIGE tiles 4 & 80 & 87.9 & 2.06$\times$ & 29.99 $\pm$ 2.67 & 0.024 $\pm$ 0.007 \\
+ & Attention, k=32 & 70 & 86.1 & 2.10$\times$ & 30.08 $\pm$ 2.70 & 0.024 $\pm$ 0.006 \\
+ & Random, k=32 & 70 & 86.1 & 2.10$\times$ & 30.77 $\pm$ 0.96 & 0.020 $\pm$ 0.003 \\
+ & Attention, k=64 & 102 & 100.3 & 1.80$\times$ & 30.06 $\pm$ 2.82 & 0.025 $\pm$ 0.007 \\
+ & Random, k=64 & 102 & 100.3 & 1.80$\times$ & 30.76 $\pm$ 1.06 & 0.021 $\pm$ 0.003 \\
+\midrule
+10\% & Dense SDXL & 256 & 177.3 & 1.00$\times$ & -- & -- \\
+ & SIGE tiles 4 & 128 & 106.3 & 1.67$\times$ & 28.34 $\pm$ 2.81 & 0.049 $\pm$ 0.030 \\
+ & Attention, k=32 & 91 & 99.8 & 1.78$\times$ & 24.87 $\pm$ 0.55 & 0.083 $\pm$ 0.010 \\
+ & Random, k=32 & 91 & 99.5 & 1.78$\times$ & 24.27 $\pm$ 0.44 & 0.086 $\pm$ 0.008 \\
+ & Attention, k=64 & 123 & 104.9 & 1.69$\times$ & 28.84 $\pm$ 2.51 & 0.045 $\pm$ 0.025 \\
+ & Random, k=64 & 123 & 104.9 & 1.69$\times$ & 24.32 $\pm$ 0.59 & 0.083 $\pm$ 0.011 \\
+\midrule
+20\% & Dense SDXL & 256 & 177.4 & 1.00$\times$ & -- & -- \\
+ & SIGE tiles 4 & 176 & 138.8 & 1.28$\times$ & 27.17 $\pm$ 4.61 & 0.080 $\pm$ 0.053 \\
+ & Attention, k=32 & 124 & 109.9 & 1.61$\times$ & 25.86 $\pm$ 4.72 & 0.105 $\pm$ 0.067 \\
+ & Random, k=32 & 124 & 109.9 & 1.61$\times$ & 21.63 $\pm$ 2.35 & 0.149 $\pm$ 0.045 \\
+ & Attention, k=64 & 156 & 126.6 & 1.40$\times$ & 26.43 $\pm$ 4.94 & 0.083 $\pm$ 0.056 \\
+ & Random, k=64 & 156 & 126.6 & 1.40$\times$ & 22.00 $\pm$ 2.33 & 0.145 $\pm$ 0.042 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Extra 16$\times$16 tokens picked by each policy (A100, 512 px, 10\% edit, mean $\pm$ std over 3 prompts). Tokens = 16$\times$16 tokens recomputed (of 256), edit mask included. Speedup and MACs are for one CFG U-Net call on the edited latent vs. dense SDXL; PSNR / LPIPS compare the full SDEdit output with dense SDXL (whole image, and the edit region's bounding box).}
+\label{tab:tok_ksweep}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+Policy & k & Tokens & GMACs & MACs red. & Latency (ms) & Speedup & PSNR $\uparrow$ & LPIPS $\downarrow$ & PSNR edit $\uparrow$ & LPIPS edit $\downarrow$ \\
+\midrule
+Edit mask only & 0 & 59 & 494 & 3.21$\times$ & 83.4 & 2.15$\times$ & 24.37 $\pm$ 0.59 & 0.085 $\pm$ 0.012 & 16.83 $\pm$ 0.59 & 0.423 $\pm$ 0.080 \\
+\midrule
+Attention (ours) (n=3) & 8 & 67 & 524 & 3.03$\times$ & 88.2 & 2.04$\times$ & 24.47 $\pm$ 0.44 & 0.084 $\pm$ 0.008 & 16.92 $\pm$ 0.46 & 0.416 $\pm$ 0.050 \\
+ & 16 & 75 & 553 & 2.87$\times$ & 88.7 & 2.02$\times$ & 24.51 $\pm$ 0.73 & 0.085 $\pm$ 0.010 & 16.96 $\pm$ 0.80 & 0.424 $\pm$ 0.025 \\
+ & 32 & 91 & 612 & 2.60$\times$ & 99.4 & 1.81$\times$ & 24.87 $\pm$ 0.55 & 0.083 $\pm$ 0.010 & 17.32 $\pm$ 0.60 & 0.411 $\pm$ 0.064 \\
+ & 64 & 123 & 730 & 2.18$\times$ & 106.4 & 1.69$\times$ & 28.84 $\pm$ 2.51 & 0.045 $\pm$ 0.025 & 21.59 $\pm$ 2.87 & 0.212 $\pm$ 0.109 \\
+ & 128 & 187 & 965 & 1.65$\times$ & 137.6 & 1.30$\times$ & 28.67 $\pm$ 3.32 & 0.052 $\pm$ 0.023 & 21.50 $\pm$ 3.97 & 0.253 $\pm$ 0.107 \\
+\midrule
+Random (n=3) & 8 & 67 & 524 & 3.03$\times$ & 88.1 & 2.04$\times$ & 24.38 $\pm$ 0.59 & 0.086 $\pm$ 0.010 & 16.85 $\pm$ 0.63 & 0.426 $\pm$ 0.072 \\
+ & 16 & 75 & 553 & 2.87$\times$ & 88.7 & 2.02$\times$ & 24.15 $\pm$ 0.44 & 0.088 $\pm$ 0.012 & 16.60 $\pm$ 0.38 & 0.439 $\pm$ 0.094 \\
+ & 32 & 91 & 612 & 2.60$\times$ & 99.5 & 1.80$\times$ & 24.27 $\pm$ 0.44 & 0.086 $\pm$ 0.008 & 16.74 $\pm$ 0.51 & 0.428 $\pm$ 0.062 \\
+ & 64 & 123 & 730 & 2.18$\times$ & 106.4 & 1.69$\times$ & 24.32 $\pm$ 0.59 & 0.083 $\pm$ 0.011 & 16.77 $\pm$ 0.64 & 0.410 $\pm$ 0.050 \\
+ & 128 & 187 & 965 & 1.65$\times$ & 137.2 & 1.31$\times$ & 27.21 $\pm$ 3.33 & 0.062 $\pm$ 0.025 & 20.02 $\pm$ 3.95 & 0.294 $\pm$ 0.099 \\
+\midrule
+Nearest (n=3) & 8 & 67 & 524 & 3.03$\times$ & 88.1 & 2.02$\times$ & 24.21 $\pm$ 0.32 & 0.087 $\pm$ 0.010 & 16.65 $\pm$ 0.31 & 0.434 $\pm$ 0.080 \\
+ & 16 & 75 & 553 & 2.87$\times$ & 88.7 & 2.01$\times$ & 24.25 $\pm$ 0.57 & 0.085 $\pm$ 0.009 & 16.72 $\pm$ 0.69 & 0.418 $\pm$ 0.055 \\
+ & 32 & 91 & 612 & 2.60$\times$ & 99.4 & 1.79$\times$ & 26.60 $\pm$ 2.12 & 0.071 $\pm$ 0.019 & 19.17 $\pm$ 2.29 & 0.326 $\pm$ 0.071 \\
+ & 64 & 123 & 730 & 2.18$\times$ & 106.4 & 1.67$\times$ & 28.41 $\pm$ 2.27 & 0.049 $\pm$ 0.024 & 21.08 $\pm$ 2.51 & 0.235 $\pm$ 0.107 \\
+ & 128 & 187 & 965 & 1.65$\times$ & 136.9 & 1.30$\times$ & 28.82 $\pm$ 3.29 & 0.052 $\pm$ 0.023 & 21.61 $\pm$ 3.88 & 0.250 $\pm$ 0.107 \\
+\midrule
+Attention, reverse (n=3) & 8 & 67 & 524 & 3.03$\times$ & 88.2 & 2.02$\times$ & 23.99 $\pm$ 0.58 & 0.086 $\pm$ 0.011 & 16.42 $\pm$ 0.52 & 0.432 $\pm$ 0.082 \\
+ & 16 & 75 & 553 & 2.87$\times$ & 88.8 & 2.01$\times$ & 24.28 $\pm$ 0.71 & 0.086 $\pm$ 0.010 & 16.72 $\pm$ 0.67 & 0.427 $\pm$ 0.062 \\
+ & 32 & 91 & 612 & 2.60$\times$ & 99.4 & 1.79$\times$ & 24.85 $\pm$ 0.92 & 0.079 $\pm$ 0.014 & 17.32 $\pm$ 1.00 & 0.394 $\pm$ 0.062 \\
+ & 64 & 123 & 730 & 2.18$\times$ & 106.4 & 1.67$\times$ & 27.48 $\pm$ 2.55 & 0.063 $\pm$ 0.022 & 20.17 $\pm$ 2.95 & 0.286 $\pm$ 0.094 \\
+ & 128 & 187 & 965 & 1.65$\times$ & 137.4 & 1.30$\times$ & 29.84 $\pm$ 3.00 & 0.041 $\pm$ 0.025 & 22.67 $\pm$ 3.53 & 0.200 $\pm$ 0.118 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{PSNR (dB, whole image / edit region) at the same token budget. Δ = attention − random, paired by (prompt, edit), mean $\pm$ std; wins = pairs where attention beats random on edit-region PSNR.}
+\label{tab:tok_h2h}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+Edit & k & Attention & Random & Nearest & Attn. reverse & Δ PSNR (attn−rand) & Δ PSNR edit & Δ LPIPS edit & Wins \\
+\midrule
+5\% & 8 & 30.94 / 20.95 & 30.53 / 20.48 & 29.47 / 19.45 & 30.97 / 20.98 & 0.41 $\pm$ 0.52 & 0.47 $\pm$ 0.62 & 0.0075 $\pm$ 0.0045 & 2/3 \\
+ & 16 & 31.34 / 21.41 & 30.58 / 20.53 & 29.71 / 19.73 & 31.45 / 21.47 & 0.77 $\pm$ 1.09 & 0.88 $\pm$ 1.24 & -0.0144 $\pm$ 0.0248 & 2/3 \\
+ & 32 & 30.08 / 20.19 & 30.77 / 20.71 & 30.10 / 20.26 & 31.69 / 21.75 & -0.69 $\pm$ 2.37 & -0.52 $\pm$ 2.48 & 0.0205 $\pm$ 0.0687 & 2/3 \\
+ & 64 & 30.06 / 20.13 & 30.76 / 20.71 & 31.56 / 21.60 & 31.52 / 21.54 & -0.69 $\pm$ 2.20 & -0.58 $\pm$ 2.18 & 0.0295 $\pm$ 0.0684 & 2/3 \\
+ & 128 & 32.06 / 22.09 & 30.71 / 20.68 & 31.81 / 21.81 & 31.98 / 22.01 & 1.35 $\pm$ 1.22 & 1.41 $\pm$ 1.17 & -0.0322 $\pm$ 0.0259 & 3/3 \\
+\midrule
+10\% & 8 & 24.47 / 16.92 & 24.38 / 16.85 & 24.21 / 16.65 & 23.99 / 16.42 & 0.09 $\pm$ 0.15 & 0.07 $\pm$ 0.18 & -0.0094 $\pm$ 0.0222 & 1/3 \\
+ & 16 & 24.51 / 16.96 & 24.15 / 16.60 & 24.25 / 16.72 & 24.28 / 16.72 & 0.36 $\pm$ 0.68 & 0.36 $\pm$ 0.68 & -0.0150 $\pm$ 0.0715 & 1/3 \\
+ & 32 & 24.87 / 17.32 & 24.27 / 16.74 & 26.60 / 19.17 & 24.85 / 17.32 & 0.60 $\pm$ 0.11 & 0.58 $\pm$ 0.09 & -0.0164 $\pm$ 0.0085 & 3/3 \\
+ & 64 & 28.84 / 21.59 & 24.32 / 16.77 & 28.41 / 21.08 & 27.48 / 20.17 & 4.52 $\pm$ 1.93 & 4.81 $\pm$ 2.24 & -0.1980 $\pm$ 0.0974 & 3/3 \\
+ & 128 & 28.67 / 21.50 & 27.21 / 20.02 & 28.82 / 21.61 & 29.84 / 22.67 & 1.46 $\pm$ 0.64 & 1.48 $\pm$ 0.64 & -0.0410 $\pm$ 0.0209 & 3/3 \\
+\midrule
+20\% & 8 & 21.82 / 17.07 & 21.62 / 16.87 & 21.65 / 16.90 & 21.67 / 16.91 & 0.20 $\pm$ 0.28 & 0.20 $\pm$ 0.28 & -0.0000 $\pm$ 0.0077 & 2/3 \\
+ & 16 & 23.80 / 19.08 & 21.61 / 16.85 & 21.80 / 17.05 & 21.93 / 17.18 & 2.19 $\pm$ 2.48 & 2.23 $\pm$ 2.50 & -0.0560 $\pm$ 0.0970 & 2/3 \\
+ & 32 & 25.86 / 21.16 & 21.63 / 16.88 & 23.95 / 19.22 & 25.14 / 20.44 & 4.23 $\pm$ 3.45 & 4.28 $\pm$ 3.49 & -0.1233 $\pm$ 0.1089 & 3/3 \\
+ & 64 & 26.43 / 21.73 & 22.00 / 17.24 & 25.40 / 20.68 & 26.43 / 21.73 & 4.43 $\pm$ 3.45 & 4.49 $\pm$ 3.49 & -0.1719 $\pm$ 0.0855 & 3/3 \\
+ & 128 & 26.71 / 22.00 & 25.56 / 20.84 & 26.46 / 21.75 & 27.05 / 22.36 & 1.15 $\pm$ 1.20 & 1.16 $\pm$ 1.21 & -0.0340 $\pm$ 0.0272 & 3/3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Attention-guided picking vs. each baseline at the same k, pooled over all prompts, edit sizes and k (5 values); pairs = prompts present for both methods. Positive Δ PSNR / negative Δ LPIPS favour attention.}
+\label{tab:tok_paired}
+\begin{tabular}{lrrrrrr}
+\toprule
+Baseline & Pairs & Δ PSNR & Δ PSNR edit & Δ LPIPS & Δ LPIPS edit & Wins (PSNR edit) \\
+\midrule
+Random & 45 & 1.36 $\pm$ 2.48 & 1.42 $\pm$ 2.53 & -0.0124 $\pm$ 0.0257 & -0.0436 $\pm$ 0.0895 & 35/45 \\
+Nearest & 45 & 0.42 $\pm$ 1.57 & 0.43 $\pm$ 1.59 & -0.0027 $\pm$ 0.0139 & -0.0083 $\pm$ 0.0592 & 29/45 \\
+Attention, reverse & 45 & 0.01 $\pm$ 1.44 & 0.03 $\pm$ 1.44 & -0.0018 $\pm$ 0.0131 & -0.0034 $\pm$ 0.0556 & 27/45 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Nearness by tiles: SIGE's tiles of 2 / 4 / 8 at every transformer level (the earlier block-size ablation, SIGE kernels) and at the 16$\times$16 level only (token engine, 32$\times$32 kept at 4, like every token policy), vs. the attention policy. Mean $\pm$ std over 3 prompts.}
+\label{tab:tok_tiles}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Method & Tokens & GMACs & MACs red. & Latency (ms) & Speedup & PSNR $\uparrow$ & LPIPS $\downarrow$ & PSNR edit $\uparrow$ & LPIPS edit $\downarrow$ \\
+\midrule
+Dense SDXL & 256 & 1589 & 1.00$\times$ & 179.5 & 1.00$\times$ & -- & -- & -- & -- \\
+SIGE (conv only) & -- & 1352 & 1.18$\times$ & 175.6 & 1.02$\times$ & 27.98 $\pm$ 2.57 & 0.055 $\pm$ 0.020 & 20.61 $\pm$ 2.94 & 0.265 $\pm$ 0.093 \\
+\midrule
+SIGE tiles 2 (all levels) & -- & 556 & 2.86$\times$ & 88.7 & 2.02$\times$ & 24.98 $\pm$ 1.61 & 0.073 $\pm$ 0.028 & 17.43 $\pm$ 1.55 & 0.359 $\pm$ 0.158 \\
+SIGE tiles 4 (all levels) & -- & 748 & 2.12$\times$ & 107.4 & 1.67$\times$ & 28.34 $\pm$ 2.81 & 0.049 $\pm$ 0.030 & 21.13 $\pm$ 3.21 & 0.225 $\pm$ 0.128 \\
+SIGE tiles 8 (all levels) & -- & 1258 & 1.26$\times$ & 167.6 & 1.07$\times$ & 27.90 $\pm$ 2.09 & 0.054 $\pm$ 0.019 & 20.48 $\pm$ 2.39 & 0.266 $\pm$ 0.085 \\
+\midrule
+Tiles 2 (16$\times$16) & 80 & 572 & 2.78$\times$ & 88.9 & 2.02$\times$ & 25.36 $\pm$ 1.93 & 0.073 $\pm$ 0.028 & 17.80 $\pm$ 1.86 & 0.367 $\pm$ 0.139 \\
+Tiles 4 (16$\times$16) & 128 & 748 & 2.12$\times$ & 106.5 & 1.69$\times$ & 28.35 $\pm$ 2.82 & 0.049 $\pm$ 0.030 & 21.14 $\pm$ 3.22 & 0.225 $\pm$ 0.128 \\
+Tiles 8 (16$\times$16) & 256 & 1219 & 1.30$\times$ & 162.4 & 1.11$\times$ & 28.16 $\pm$ 2.43 & 0.054 $\pm$ 0.021 & 20.79 $\pm$ 2.80 & 0.270 $\pm$ 0.095 \\
+\midrule
+Edit mask only (k=0) & 59 & 494 & 3.21$\times$ & 83.4 & 2.15$\times$ & 24.37 $\pm$ 0.59 & 0.085 $\pm$ 0.012 & 16.83 $\pm$ 0.59 & 0.423 $\pm$ 0.080 \\
+Attention (ours), k=8 & 67 & 524 & 3.03$\times$ & 88.2 & 2.04$\times$ & 24.47 $\pm$ 0.44 & 0.084 $\pm$ 0.008 & 16.92 $\pm$ 0.46 & 0.416 $\pm$ 0.050 \\
+Attention (ours), k=16 & 75 & 553 & 2.87$\times$ & 88.7 & 2.02$\times$ & 24.51 $\pm$ 0.73 & 0.085 $\pm$ 0.010 & 16.96 $\pm$ 0.80 & 0.424 $\pm$ 0.025 \\
+Attention (ours), k=32 & 91 & 612 & 2.60$\times$ & 99.4 & 1.81$\times$ & 24.87 $\pm$ 0.55 & 0.083 $\pm$ 0.010 & 17.32 $\pm$ 0.60 & 0.411 $\pm$ 0.064 \\
+Attention (ours), k=64 & 123 & 730 & 2.18$\times$ & 106.4 & 1.69$\times$ & 28.84 $\pm$ 2.51 & 0.045 $\pm$ 0.025 & 21.59 $\pm$ 2.87 & 0.212 $\pm$ 0.109 \\
+Attention (ours), k=128 & 187 & 965 & 1.65$\times$ & 137.6 & 1.30$\times$ & 28.67 $\pm$ 3.32 & 0.052 $\pm$ 0.023 & 21.50 $\pm$ 3.97 & 0.253 $\pm$ 0.107 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Every SIGE variant sorted by speedup. ★ = Pareto-optimal (no other method is both faster and better on edit-region PSNR).}
+\label{tab:tok_pareto}
+\begin{tabular}{lrrrrrl}
+\toprule
+Method & Tokens & Speedup & PSNR $\uparrow$ & PSNR edit $\uparrow$ & LPIPS edit $\downarrow$ &  \\
+\midrule
+Edit mask only (k=0) & 59 & 2.15$\times$ & 24.37 & 16.83 & 0.423 & ★ \\
+Random, k=8 & 67 & 2.04$\times$ & 24.38 & 16.85 & 0.426 & ★ \\
+Attention (ours), k=8 & 67 & 2.04$\times$ & 24.47 & 16.92 & 0.416 & ★ \\
+SIGE tiles 2 (all levels) & -- & 2.02$\times$ & 24.98 & 17.43 & 0.359 & ★ \\
+Random, k=16 & 75 & 2.02$\times$ & 24.15 & 16.60 & 0.439 &  \\
+Attention (ours), k=16 & 75 & 2.02$\times$ & 24.51 & 16.96 & 0.424 &  \\
+Nearest, k=8 & 67 & 2.02$\times$ & 24.21 & 16.65 & 0.434 &  \\
+Attention, reverse, k=8 & 67 & 2.02$\times$ & 23.99 & 16.42 & 0.432 &  \\
+Tiles 2 (16$\times$16) & 80 & 2.02$\times$ & 25.36 & 17.80 & 0.367 & ★ \\
+Nearest, k=16 & 75 & 2.01$\times$ & 24.25 & 16.72 & 0.418 &  \\
+Attention, reverse, k=16 & 75 & 2.01$\times$ & 24.28 & 16.72 & 0.427 &  \\
+Attention (ours), k=32 & 91 & 1.81$\times$ & 24.87 & 17.32 & 0.411 &  \\
+Random, k=32 & 91 & 1.80$\times$ & 24.27 & 16.74 & 0.428 &  \\
+Nearest, k=32 & 91 & 1.79$\times$ & 26.60 & 19.17 & 0.326 & ★ \\
+Attention, reverse, k=32 & 91 & 1.79$\times$ & 24.85 & 17.32 & 0.394 &  \\
+Attention (ours), k=64 & 123 & 1.69$\times$ & 28.84 & 21.59 & 0.212 & ★ \\
+Random, k=64 & 123 & 1.69$\times$ & 24.32 & 16.77 & 0.410 &  \\
+Tiles 4 (16$\times$16) & 128 & 1.69$\times$ & 28.35 & 21.14 & 0.225 &  \\
+Nearest, k=64 & 123 & 1.67$\times$ & 28.41 & 21.08 & 0.235 &  \\
+Attention, reverse, k=64 & 123 & 1.67$\times$ & 27.48 & 20.17 & 0.286 &  \\
+SIGE tiles 4 (all levels) & -- & 1.67$\times$ & 28.34 & 21.13 & 0.225 &  \\
+Random, k=128 & 187 & 1.31$\times$ & 27.21 & 20.02 & 0.294 &  \\
+Attention (ours), k=128 & 187 & 1.30$\times$ & 28.67 & 21.50 & 0.253 &  \\
+Nearest, k=128 & 187 & 1.30$\times$ & 28.82 & 21.61 & 0.250 & ★ \\
+Attention, reverse, k=128 & 187 & 1.30$\times$ & 29.84 & 22.67 & 0.200 & ★ \\
+Tiles 8 (16$\times$16) & 256 & 1.11$\times$ & 28.16 & 20.79 & 0.270 &  \\
+SIGE tiles 8 (all levels) & -- & 1.07$\times$ & 27.90 & 20.48 & 0.266 &  \\
+SIGE (conv only) & -- & 1.02$\times$ & 27.98 & 20.61 & 0.265 &  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Whole-image PSNR (dB) / LPIPS vs. dense SDXL for each prompt; shows the prompt-to-prompt spread behind the means.}
+\label{tab:tok_perprompt}
+\begin{tabular}{lrrrr}
+\toprule
+Method & Speedup & Prompt 0 & Prompt 1 & Prompt 2 \\
+\midrule
+SIGE tiles 2 (all levels) & 2.02$\times$ & 23.45 / 0.098 & 24.28 / 0.086 & 27.20 / 0.034 \\
+SIGE tiles 4 (all levels) & 1.67$\times$ & 24.54 / 0.092 & 31.25 / 0.029 & 29.23 / 0.027 \\
+SIGE tiles 8 (all levels) & 1.07$\times$ & 26.96 / 0.073 & 30.80 / 0.028 & 25.94 / 0.060 \\
+\midrule
+Edit mask only (k=0) & 2.15$\times$ & 23.61 / 0.095 & 24.44 / 0.092 & 25.05 / 0.069 \\
+\midrule
+Attention (ours), k=8 & 2.04$\times$ & 23.86 / 0.095 & 24.69 / 0.082 & 24.88 / 0.076 \\
+Attention (ours), k=16 & 2.02$\times$ & 23.54 / 0.099 & 25.29 / 0.075 & 24.71 / 0.082 \\
+Attention (ours), k=32 & 1.81$\times$ & 24.11 / 0.096 & 25.39 / 0.081 & 25.11 / 0.072 \\
+Attention (ours), k=64 & 1.69$\times$ & 25.56 / 0.080 & 31.65 / 0.028 & 29.32 / 0.026 \\
+Attention (ours), k=128 & 1.30$\times$ & 26.73 / 0.075 & 33.33 / 0.020 & 25.94 / 0.060 \\
+\midrule
+Random, k=8 & 2.04$\times$ & 23.56 / 0.096 & 24.68 / 0.090 & 24.92 / 0.072 \\
+Random, k=16 & 2.02$\times$ & 23.73 / 0.096 & 23.96 / 0.097 & 24.76 / 0.071 \\
+Random, k=32 & 1.80$\times$ & 23.66 / 0.095 & 24.67 / 0.088 & 24.48 / 0.075 \\
+Random, k=64 & 1.69$\times$ & 23.51 / 0.098 & 24.88 / 0.075 & 24.58 / 0.074 \\
+Random, k=128 & 1.31$\times$ & 24.47 / 0.093 & 31.90 / 0.031 & 25.25 / 0.062 \\
+\midrule
+Nearest, k=8 & 2.02$\times$ & 23.79 / 0.095 & 24.28 / 0.093 & 24.56 / 0.073 \\
+Nearest, k=16 & 2.01$\times$ & 23.52 / 0.098 & 24.93 / 0.082 & 24.29 / 0.075 \\
+Nearest, k=32 & 1.79$\times$ & 23.72 / 0.097 & 28.75 / 0.054 & 27.33 / 0.061 \\
+Nearest, k=64 & 1.67$\times$ & 25.27 / 0.082 & 30.57 / 0.039 & 29.40 / 0.026 \\
+Nearest, k=128 & 1.30$\times$ & 26.88 / 0.073 & 33.45 / 0.019 & 26.12 / 0.062 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Whole-image PSNR (dB) / LPIPS vs. dense SDXL per prompt, with means over prompts 0--1 and over all three prompts (512 px, 10\% edit, A100). In prompts 0 and 1 the stroke is blended into existing scene structure (mist over the lake, a building facade), so SDEdit largely reconstructs the scene and every method stays close to dense SDXL. In prompt 2 the stroke is turned into a new object on the table; its shape and orientation change with small changes in which tokens are recomputed, so PSNR / LPIPS against dense SDXL penalize a plausible but different object. This is why prompt 2 spreads the methods by 4.1 dB (25.3--29.3 dB) and lowers the 3-prompt mean of attention and random at k=128, while tiles 4 and attention k=64 are unaffected.}
+\label{tab:tok_promptfocus}
+\begin{tabular}{lrrrrr}
+\toprule
+Method & Prompt 0 & Prompt 1 & Prompt 2 & Mean (P0, P1) & Mean (all) \\
+\midrule
+SIGE tiles 4 (all levels) & 24.54 / 0.092 & 31.25 / 0.029 & 29.23 / 0.027 & 27.90 / 0.061 & 28.34 / 0.049 \\
+Attention (ours), k=64 & 25.56 / 0.080 & 31.65 / 0.028 & 29.32 / 0.026 & 28.60 / 0.054 & 28.84 / 0.045 \\
+Attention (ours), k=128 & 26.73 / 0.075 & 33.33 / 0.020 & 25.94 / 0.060 & 30.03 / 0.047 & 28.67 / 0.052 \\
+Nearest, k=128 & 26.88 / 0.073 & 33.45 / 0.019 & 26.12 / 0.062 & 30.16 / 0.046 & 28.82 / 0.052 \\
+Random, k=128 & 24.47 / 0.093 & 31.90 / 0.031 & 25.25 / 0.062 & 28.19 / 0.062 & 27.21 / 0.062 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Extra 16$\times$16 tokens picked by each policy (A100, 512 px, 5\% edit, mean $\pm$ std over 3 prompts). Tokens = 16$\times$16 tokens recomputed (of 256), edit mask included. Speedup and MACs are for one CFG U-Net call on the edited latent vs. dense SDXL; PSNR / LPIPS compare the full SDEdit output with dense SDXL (whole image, and the edit region's bounding box).}
+\label{tab:tok_ksweep5}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+Policy & k & Tokens & GMACs & MACs red. & Latency (ms) & Speedup & PSNR $\uparrow$ & LPIPS $\downarrow$ & PSNR edit $\uparrow$ & LPIPS edit $\downarrow$ \\
+\midrule
+Edit mask only & 0 & 38 & 348 & 4.57$\times$ & 73.2 & 2.46$\times$ & 30.53 $\pm$ 1.02 & 0.020 $\pm$ 0.004 & 20.48 $\pm$ 0.90 & 0.162 $\pm$ 0.052 \\
+\midrule
+Attention (ours) (n=3) & 8 & 46 & 377 & 4.21$\times$ & 73.9 & 2.44$\times$ & 30.94 $\pm$ 0.90 & 0.020 $\pm$ 0.003 & 20.95 $\pm$ 0.93 & 0.158 $\pm$ 0.036 \\
+ & 16 & 54 & 407 & 3.91$\times$ & 80.4 & 2.24$\times$ & 31.34 $\pm$ 1.08 & 0.017 $\pm$ 0.003 & 21.41 $\pm$ 1.36 & 0.135 $\pm$ 0.028 \\
+ & 32 & 70 & 465 & 3.41$\times$ & 85.7 & 2.10$\times$ & 30.08 $\pm$ 2.70 & 0.024 $\pm$ 0.006 & 20.19 $\pm$ 2.96 & 0.182 $\pm$ 0.029 \\
+ & 64 & 102 & 583 & 2.72$\times$ & 99.9 & 1.80$\times$ & 30.06 $\pm$ 2.82 & 0.025 $\pm$ 0.007 & 20.13 $\pm$ 2.96 & 0.191 $\pm$ 0.033 \\
+ & 128 & 166 & 819 & 1.94$\times$ & 130.7 & 1.38$\times$ & 32.06 $\pm$ 1.42 & 0.018 $\pm$ 0.001 & 22.09 $\pm$ 1.44 & 0.132 $\pm$ 0.027 \\
+\midrule
+Random (n=3) & 8 & 46 & 377 & 4.21$\times$ & 74.0 & 2.44$\times$ & 30.53 $\pm$ 1.10 & 0.019 $\pm$ 0.003 & 20.48 $\pm$ 0.97 & 0.150 $\pm$ 0.040 \\
+ & 16 & 54 & 407 & 3.91$\times$ & 80.5 & 2.24$\times$ & 30.58 $\pm$ 1.03 & 0.019 $\pm$ 0.003 & 20.53 $\pm$ 0.91 & 0.150 $\pm$ 0.037 \\
+ & 32 & 70 & 465 & 3.41$\times$ & 85.8 & 2.10$\times$ & 30.77 $\pm$ 0.96 & 0.020 $\pm$ 0.003 & 20.71 $\pm$ 0.88 & 0.162 $\pm$ 0.042 \\
+ & 64 & 102 & 583 & 2.72$\times$ & 99.9 & 1.80$\times$ & 30.76 $\pm$ 1.06 & 0.021 $\pm$ 0.003 & 20.71 $\pm$ 1.06 & 0.161 $\pm$ 0.037 \\
+ & 128 & 166 & 819 & 1.94$\times$ & 130.8 & 1.38$\times$ & 30.71 $\pm$ 0.28 & 0.020 $\pm$ 0.005 & 20.68 $\pm$ 0.55 & 0.164 $\pm$ 0.049 \\
+\midrule
+Nearest (n=3) & 8 & 46 & 377 & 4.21$\times$ & 74.0 & 2.44$\times$ & 29.47 $\pm$ 2.58 & 0.026 $\pm$ 0.006 & 19.45 $\pm$ 2.72 & 0.206 $\pm$ 0.024 \\
+ & 16 & 54 & 407 & 3.91$\times$ & 80.4 & 2.24$\times$ & 29.71 $\pm$ 2.67 & 0.024 $\pm$ 0.008 & 19.73 $\pm$ 2.83 & 0.179 $\pm$ 0.051 \\
+ & 32 & 70 & 465 & 3.41$\times$ & 85.7 & 2.10$\times$ & 30.10 $\pm$ 2.72 & 0.025 $\pm$ 0.007 & 20.26 $\pm$ 2.92 & 0.181 $\pm$ 0.038 \\
+ & 64 & 102 & 583 & 2.72$\times$ & 99.9 & 1.80$\times$ & 31.56 $\pm$ 1.21 & 0.019 $\pm$ 0.002 & 21.60 $\pm$ 1.44 & 0.146 $\pm$ 0.032 \\
+ & 128 & 166 & 819 & 1.94$\times$ & 130.7 & 1.38$\times$ & 31.81 $\pm$ 1.49 & 0.018 $\pm$ 0.002 & 21.81 $\pm$ 1.42 & 0.145 $\pm$ 0.034 \\
+\midrule
+Attention, reverse (n=3) & 8 & 46 & 377 & 4.21$\times$ & 73.9 & 2.44$\times$ & 30.97 $\pm$ 1.01 & 0.020 $\pm$ 0.004 & 20.98 $\pm$ 0.97 & 0.153 $\pm$ 0.039 \\
+ & 16 & 54 & 407 & 3.91$\times$ & 80.5 & 2.24$\times$ & 31.45 $\pm$ 1.09 & 0.019 $\pm$ 0.003 & 21.47 $\pm$ 1.15 & 0.148 $\pm$ 0.035 \\
+ & 32 & 70 & 465 & 3.41$\times$ & 85.7 & 2.10$\times$ & 31.69 $\pm$ 0.98 & 0.018 $\pm$ 0.002 & 21.75 $\pm$ 1.12 & 0.144 $\pm$ 0.032 \\
+ & 64 & 102 & 583 & 2.72$\times$ & 99.9 & 1.80$\times$ & 31.52 $\pm$ 0.78 & 0.018 $\pm$ 0.003 & 21.54 $\pm$ 1.01 & 0.147 $\pm$ 0.038 \\
+ & 128 & 166 & 819 & 1.94$\times$ & 130.6 & 1.38$\times$ & 31.98 $\pm$ 1.41 & 0.018 $\pm$ 0.002 & 22.01 $\pm$ 1.39 & 0.137 $\pm$ 0.029 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Extra 16$\times$16 tokens picked by each policy (A100, 512 px, 20\% edit, mean $\pm$ std over 3 prompts). Tokens = 16$\times$16 tokens recomputed (of 256), edit mask included. Speedup and MACs are for one CFG U-Net call on the edited latent vs. dense SDXL; PSNR / LPIPS compare the full SDEdit output with dense SDXL (whole image, and the edit region's bounding box).}
+\label{tab:tok_ksweep20}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+Policy & k & Tokens & GMACs & MACs red. & Latency (ms) & Speedup & PSNR $\uparrow$ & LPIPS $\downarrow$ & PSNR edit $\uparrow$ & LPIPS edit $\downarrow$ \\
+\midrule
+Edit mask only & 0 & 92 & 712 & 2.23$\times$ & 104.5 & 1.73$\times$ & 21.63 $\pm$ 2.37 & 0.148 $\pm$ 0.045 & 16.88 $\pm$ 2.41 & 0.411 $\pm$ 0.130 \\
+\midrule
+Attention (ours) (n=3) & 8 & 100 & 742 & 2.14$\times$ & 107.5 & 1.68$\times$ & 21.82 $\pm$ 2.30 & 0.147 $\pm$ 0.043 & 17.07 $\pm$ 2.34 & 0.410 $\pm$ 0.124 \\
+ & 16 & 108 & 771 & 2.06$\times$ & 107.7 & 1.68$\times$ & 23.80 $\pm$ 3.48 & 0.130 $\pm$ 0.056 & 19.08 $\pm$ 3.51 & 0.355 $\pm$ 0.162 \\
+ & 32 & 124 & 830 & 1.91$\times$ & 112.1 & 1.61$\times$ & 25.86 $\pm$ 4.72 & 0.105 $\pm$ 0.067 & 21.16 $\pm$ 4.76 & 0.288 $\pm$ 0.197 \\
+ & 64 & 156 & 948 & 1.68$\times$ & 127.9 & 1.41$\times$ & 26.43 $\pm$ 4.94 & 0.083 $\pm$ 0.056 & 21.73 $\pm$ 4.99 & 0.230 $\pm$ 0.169 \\
+ & 128 & 220 & 1183 & 1.34$\times$ & 164.8 & 1.10$\times$ & 26.71 $\pm$ 5.06 & 0.081 $\pm$ 0.057 & 22.00 $\pm$ 5.11 & 0.223 $\pm$ 0.172 \\
+\midrule
+Random (n=3) & 8 & 100 & 742 & 2.14$\times$ & 107.6 & 1.68$\times$ & 21.62 $\pm$ 2.36 & 0.147 $\pm$ 0.044 & 16.87 $\pm$ 2.40 & 0.410 $\pm$ 0.129 \\
+ & 16 & 108 & 771 & 2.06$\times$ & 107.9 & 1.67$\times$ & 21.61 $\pm$ 2.36 & 0.148 $\pm$ 0.044 & 16.85 $\pm$ 2.40 & 0.411 $\pm$ 0.128 \\
+ & 32 & 124 & 830 & 1.91$\times$ & 112.2 & 1.61$\times$ & 21.63 $\pm$ 2.35 & 0.149 $\pm$ 0.045 & 16.88 $\pm$ 2.39 & 0.411 $\pm$ 0.129 \\
+ & 64 & 156 & 948 & 1.68$\times$ & 128.1 & 1.41$\times$ & 22.00 $\pm$ 2.33 & 0.145 $\pm$ 0.042 & 17.24 $\pm$ 2.37 & 0.402 $\pm$ 0.120 \\
+ & 128 & 220 & 1183 & 1.34$\times$ & 164.9 & 1.09$\times$ & 25.56 $\pm$ 4.35 & 0.092 $\pm$ 0.055 & 20.84 $\pm$ 4.39 & 0.257 $\pm$ 0.163 \\
+\midrule
+Nearest (n=3) & 8 & 100 & 742 & 2.14$\times$ & 107.6 & 1.68$\times$ & 21.65 $\pm$ 2.37 & 0.148 $\pm$ 0.044 & 16.90 $\pm$ 2.41 & 0.411 $\pm$ 0.130 \\
+ & 16 & 108 & 771 & 2.06$\times$ & 107.7 & 1.68$\times$ & 21.80 $\pm$ 2.32 & 0.147 $\pm$ 0.043 & 17.05 $\pm$ 2.36 & 0.409 $\pm$ 0.124 \\
+ & 32 & 124 & 830 & 1.91$\times$ & 112.1 & 1.61$\times$ & 23.95 $\pm$ 3.36 & 0.114 $\pm$ 0.040 & 19.22 $\pm$ 3.39 & 0.318 $\pm$ 0.124 \\
+ & 64 & 156 & 948 & 1.68$\times$ & 128.0 & 1.41$\times$ & 25.40 $\pm$ 4.21 & 0.093 $\pm$ 0.057 & 20.68 $\pm$ 4.25 & 0.257 $\pm$ 0.171 \\
+ & 128 & 220 & 1183 & 1.34$\times$ & 164.8 & 1.10$\times$ & 26.46 $\pm$ 4.93 & 0.082 $\pm$ 0.055 & 21.75 $\pm$ 4.97 & 0.229 $\pm$ 0.168 \\
+\midrule
+Attention, reverse (n=3) & 8 & 100 & 742 & 2.14$\times$ & 107.5 & 1.68$\times$ & 21.67 $\pm$ 2.44 & 0.148 $\pm$ 0.045 & 16.91 $\pm$ 2.48 & 0.414 $\pm$ 0.132 \\
+ & 16 & 108 & 771 & 2.06$\times$ & 107.7 & 1.68$\times$ & 21.93 $\pm$ 2.40 & 0.146 $\pm$ 0.044 & 17.18 $\pm$ 2.44 & 0.409 $\pm$ 0.127 \\
+ & 32 & 124 & 830 & 1.91$\times$ & 112.2 & 1.61$\times$ & 25.14 $\pm$ 4.53 & 0.116 $\pm$ 0.067 & 20.44 $\pm$ 4.57 & 0.316 $\pm$ 0.194 \\
+ & 64 & 156 & 948 & 1.68$\times$ & 128.0 & 1.41$\times$ & 26.43 $\pm$ 4.98 & 0.088 $\pm$ 0.059 & 21.73 $\pm$ 5.02 & 0.244 $\pm$ 0.177 \\
+ & 128 & 220 & 1183 & 1.34$\times$ & 164.8 & 1.09$\times$ & 27.05 $\pm$ 5.26 & 0.080 $\pm$ 0.058 & 22.36 $\pm$ 5.32 & 0.222 $\pm$ 0.173 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Key methods across edit sizes (mean $\pm$ std over prompts).}
+\label{tab:tok_editsize}
+\begin{tabular}{rlrrrrrr}
+\toprule
+Edit & Method & Tokens & Speedup & PSNR $\uparrow$ & LPIPS $\downarrow$ & PSNR edit $\uparrow$ & LPIPS edit $\downarrow$ \\
+\midrule
+5\% & SIGE tiles 4 (all levels) & -- & 2.06$\times$ $\pm$ 0.01 & 29.99 $\pm$ 2.67 & 0.024 $\pm$ 0.007 & 20.04 $\pm$ 2.78 & 0.184 $\pm$ 0.029 \\
+ & Tiles 2 (16$\times$16) & 48 & 2.43$\times$ $\pm$ 0.01 & 29.63 $\pm$ 2.83 & 0.023 $\pm$ 0.009 & 19.61 $\pm$ 2.94 & 0.164 $\pm$ 0.052 \\
+ & Edit mask only (k=0) & 38 & 2.46$\times$ $\pm$ 0.01 & 30.53 $\pm$ 1.02 & 0.020 $\pm$ 0.004 & 20.48 $\pm$ 0.90 & 0.162 $\pm$ 0.052 \\
+ & Attention (ours), k=16 & 54 & 2.24$\times$ $\pm$ 0.01 & 31.34 $\pm$ 1.08 & 0.017 $\pm$ 0.003 & 21.41 $\pm$ 1.36 & 0.135 $\pm$ 0.028 \\
+ & Attention (ours), k=32 & 70 & 2.10$\times$ $\pm$ 0.01 & 30.08 $\pm$ 2.70 & 0.024 $\pm$ 0.006 & 20.19 $\pm$ 2.96 & 0.182 $\pm$ 0.029 \\
+ & Attention (ours), k=64 & 102 & 1.80$\times$ $\pm$ 0.01 & 30.06 $\pm$ 2.82 & 0.025 $\pm$ 0.007 & 20.13 $\pm$ 2.96 & 0.191 $\pm$ 0.033 \\
+ & Random, k=32 & 70 & 2.10$\times$ $\pm$ 0.01 & 30.77 $\pm$ 0.96 & 0.020 $\pm$ 0.003 & 20.71 $\pm$ 0.88 & 0.162 $\pm$ 0.042 \\
+ & Nearest, k=32 & 70 & 2.10$\times$ $\pm$ 0.01 & 30.10 $\pm$ 2.72 & 0.025 $\pm$ 0.007 & 20.26 $\pm$ 2.92 & 0.181 $\pm$ 0.038 \\
+\midrule
+10\% & SIGE tiles 4 (all levels) & -- & 1.67$\times$ $\pm$ 0.02 & 28.34 $\pm$ 2.81 & 0.049 $\pm$ 0.030 & 21.13 $\pm$ 3.21 & 0.225 $\pm$ 0.128 \\
+ & Tiles 2 (16$\times$16) & 80 & 2.02$\times$ $\pm$ 0.02 & 25.36 $\pm$ 1.93 & 0.073 $\pm$ 0.028 & 17.80 $\pm$ 1.86 & 0.367 $\pm$ 0.139 \\
+ & Edit mask only (k=0) & 59 & 2.15$\times$ $\pm$ 0.02 & 24.37 $\pm$ 0.59 & 0.085 $\pm$ 0.012 & 16.83 $\pm$ 0.59 & 0.423 $\pm$ 0.080 \\
+ & Attention (ours), k=16 & 75 & 2.02$\times$ $\pm$ 0.02 & 24.51 $\pm$ 0.73 & 0.085 $\pm$ 0.010 & 16.96 $\pm$ 0.80 & 0.424 $\pm$ 0.025 \\
+ & Attention (ours), k=32 & 91 & 1.81$\times$ $\pm$ 0.02 & 24.87 $\pm$ 0.55 & 0.083 $\pm$ 0.010 & 17.32 $\pm$ 0.60 & 0.411 $\pm$ 0.064 \\
+ & Attention (ours), k=64 & 123 & 1.69$\times$ $\pm$ 0.02 & 28.84 $\pm$ 2.51 & 0.045 $\pm$ 0.025 & 21.59 $\pm$ 2.87 & 0.212 $\pm$ 0.109 \\
+ & Random, k=32 & 91 & 1.80$\times$ $\pm$ 0.02 & 24.27 $\pm$ 0.44 & 0.086 $\pm$ 0.008 & 16.74 $\pm$ 0.51 & 0.428 $\pm$ 0.062 \\
+ & Nearest, k=32 & 91 & 1.79$\times$ $\pm$ 0.02 & 26.60 $\pm$ 2.12 & 0.071 $\pm$ 0.019 & 19.17 $\pm$ 2.29 & 0.326 $\pm$ 0.071 \\
+\midrule
+20\% & SIGE tiles 4 (all levels) & -- & 1.28$\times$ $\pm$ 0.00 & 27.17 $\pm$ 4.61 & 0.080 $\pm$ 0.053 & 22.48 $\pm$ 4.67 & 0.220 $\pm$ 0.162 \\
+ & Tiles 2 (16$\times$16) & 116 & 1.62$\times$ $\pm$ 0.00 & 23.82 $\pm$ 3.23 & 0.119 $\pm$ 0.033 & 19.09 $\pm$ 3.26 & 0.327 $\pm$ 0.107 \\
+ & Edit mask only (k=0) & 92 & 1.73$\times$ $\pm$ 0.00 & 21.63 $\pm$ 2.37 & 0.148 $\pm$ 0.045 & 16.88 $\pm$ 2.41 & 0.411 $\pm$ 0.130 \\
+ & Attention (ours), k=16 & 108 & 1.68$\times$ $\pm$ 0.00 & 23.80 $\pm$ 3.48 & 0.130 $\pm$ 0.056 & 19.08 $\pm$ 3.51 & 0.355 $\pm$ 0.162 \\
+ & Attention (ours), k=32 & 124 & 1.61$\times$ $\pm$ 0.00 & 25.86 $\pm$ 4.72 & 0.105 $\pm$ 0.067 & 21.16 $\pm$ 4.76 & 0.288 $\pm$ 0.197 \\
+ & Attention (ours), k=64 & 156 & 1.41$\times$ $\pm$ 0.00 & 26.43 $\pm$ 4.94 & 0.083 $\pm$ 0.056 & 21.73 $\pm$ 4.99 & 0.230 $\pm$ 0.169 \\
+ & Random, k=32 & 124 & 1.61$\times$ $\pm$ 0.00 & 21.63 $\pm$ 2.35 & 0.149 $\pm$ 0.045 & 16.88 $\pm$ 2.39 & 0.411 $\pm$ 0.129 \\
+ & Nearest, k=32 & 124 & 1.61$\times$ $\pm$ 0.00 & 23.95 $\pm$ 3.36 & 0.114 $\pm$ 0.040 & 19.22 $\pm$ 3.39 & 0.318 $\pm$ 0.124 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Per-step U-Net latency measured inside the 40-step SDEdit loop (edited latent; reference pass on the original latent, which an interactive editor computes once per image), and the wall time of the whole edit() call in this benchmark (reference + edited pass every step, plus VAE).}
+\label{tab:tok_edittime}
+\begin{tabular}{lrrr}
+\toprule
+Method & Edited pass / step (ms) & Reference pass / step (ms) & Edit wall time (s) \\
+\midrule
+Dense SDXL & 178.8 $\pm$ 1.8 & -- & 7.5 $\pm$ 0.1 \\
+SIGE (conv only) & 175.6 $\pm$ 1.5 & 180.6 $\pm$ 1.6 & 14.7 $\pm$ 0.1 \\
+SIGE tiles 4 (all levels) & 108.7 $\pm$ 0.2 & 180.2 $\pm$ 1.0 & 12.0 $\pm$ 0.1 \\
+Tiles 2 (16$\times$16) & 90.2 $\pm$ 0.1 & 180.6 $\pm$ 0.7 & 11.3 $\pm$ 0.0 \\
+Edit mask only (k=0) & 84.6 $\pm$ 0.1 & 181.1 $\pm$ 0.5 & 11.1 $\pm$ 0.0 \\
+Attention (ours), k=8 & 89.4 $\pm$ 0.1 & 186.6 $\pm$ 0.6 & 11.7 $\pm$ 0.0 \\
+Attention (ours), k=16 & 90.0 $\pm$ 0.1 & 186.6 $\pm$ 0.5 & 11.7 $\pm$ 0.0 \\
+Attention (ours), k=32 & 100.8 $\pm$ 0.2 & 186.3 $\pm$ 0.3 & 12.1 $\pm$ 0.0 \\
+Attention (ours), k=64 & 107.8 $\pm$ 0.1 & 186.4 $\pm$ 0.4 & 12.4 $\pm$ 0.0 \\
+Attention (ours), k=128 & 137.4 $\pm$ 0.0 & 186.9 $\pm$ 0.4 & 13.6 $\pm$ 0.0 \\
+Random, k=32 & 101.1 $\pm$ 0.0 & 181.3 $\pm$ 0.1 & 11.7 $\pm$ 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{One CFG U-Net call on the edited latent (prompt 0). Setup = reference pass + mask reduction + token selection. Warmup = 1st call after setup − steady state (new shapes: cuBLAS / SDPA heuristics, allocator). Host = CPU time to enqueue the call (no sync). GPU busy = sum of kernel times (torch.profiler); GPU idle = wall − busy, i.e. time the GPU waits on launches / the host.}
+\label{tab:tok_anatomy}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+Method & Tokens & Setup (ms) & 1st call & 2nd call & Steady & Warmup ovh. & Host enqueue & GPU busy & GPU idle & Kernels & Idle / kernel (µs) \\
+\midrule
+Dense SDXL & 102 & 5.6 & 176.2 & 177.1 & 177.3 & -1.1 & 112.6 & 174.9 & 2.4 & 2826 & 0.84 \\
+SIGE (conv only) & -- & 193.0 & 174.5 & 173.0 & 173.5 & 1.1 & 108.9 & 171.0 & 2.5 & 2723 & 0.91 \\
+SIGE tiles 2 (all levels) & -- & 195.7 & 89.1 & 88.9 & 88.9 & 0.2 & 61.4 & 86.6 & 2.3 & 2930 & 0.79 \\
+SIGE tiles 4 (all levels) & -- & 195.0 & 107.1 & 106.3 & 106.3 & 0.7 & 70.0 & 104.0 & 2.3 & 2930 & 0.80 \\
+SIGE tiles 8 (all levels) & -- & 195.5 & 166.7 & 165.6 & 165.6 & 1.2 & 112.3 & 163.4 & 2.2 & 2970 & 0.72 \\
+Tiles 2 (16$\times$16) & 80 & 195.3 & 90.0 & 89.3 & 89.3 & 0.7 & 58.5 & 87.1 & 2.2 & 2833 & 0.79 \\
+Tiles 4 (16$\times$16) & 128 & 195.2 & 105.9 & 105.2 & 105.2 & 0.7 & 67.9 & 102.8 & 2.4 & 2833 & 0.86 \\
+Tiles 8 (16$\times$16) & 256 & 195.4 & 160.9 & 160.2 & 160.2 & 0.7 & 105.8 & 158.0 & 2.2 & 2833 & 0.78 \\
+Edit mask only (k=0) & 59 & 195.2 & 84.2 & 83.6 & 83.6 & 0.6 & 58.4 & 81.3 & 2.3 & 2833 & 0.82 \\
+Attention (ours), k=8 & 67 & 203.7 & 89.0 & 88.4 & 88.4 & 0.6 & 58.5 & 86.2 & 2.3 & 2832 & 0.80 \\
+Attention (ours), k=16 & 75 & 202.7 & 89.6 & 89.0 & 89.1 & 0.5 & 58.8 & 86.7 & 2.3 & 2832 & 0.83 \\
+Attention (ours), k=32 & 91 & 202.9 & 100.5 & 99.8 & 99.8 & 0.7 & 64.2 & 97.7 & 2.1 & 2832 & 0.73 \\
+Attention (ours), k=64 & 123 & 202.9 & 105.6 & 104.9 & 104.9 & 0.7 & 67.7 & 102.8 & 2.1 & 2832 & 0.75 \\
+Attention (ours), k=128 & 187 & 203.0 & 134.8 & 135.3 & 135.3 & -0.5 & 90.0 & 133.1 & 2.2 & 2892 & 0.75 \\
+Random, k=32 & 91 & 194.8 & 100.1 & 99.5 & 99.5 & 0.6 & 64.0 & 97.2 & 2.3 & 2831 & 0.82 \\
+Random, k=64 & 123 & 195.8 & 105.0 & 104.9 & 104.9 & 0.1 & 67.7 & 102.8 & 2.1 & 2831 & 0.75 \\
+Nearest, k=32 & 91 & 195.9 & 100.6 & 99.8 & 99.8 & 0.8 & 64.2 & 97.5 & 2.3 & 2831 & 0.82 \\
+Nearest, k=64 & 123 & 196.0 & 105.7 & 104.9 & 104.9 & 0.8 & 67.7 & 102.7 & 2.2 & 2831 & 0.77 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{torch.profiler kernel time per CFG U-Net call (ms, share of GPU busy time in parentheses). Gather / scatter overhead = SIGE gather/scatter + token index selection/copy + copies.}
+\label{tab:tok_kernels}
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+Method & GEMM & Attention (SDPA) & Conv & SIGE gather/scatter & Token index sel./copy & Copies (KV clone, contiguous) & Norms & Elementwise & Other & Gather/scatter ovh. \\
+\midrule
+Dense SDXL & 145.4 (83\%) & 8.2 (5\%) & 9.4 (5\%) & 0.0 (0\%) & 1.0 (1\%) & 0.9 (1\%) & 2.2 (1\%) & 6.5 (4\%) & 1.2 (1\%) & 1.9 (1.1\%) \\
+SIGE (conv only) & 144.0 (84\%) & 8.1 (5\%) & 8.5 (5\%) & 1.4 (1\%) & 0.2 (0\%) & 1.1 (1\%) & 1.9 (1\%) & 5.6 (3\%) & 0.2 (0\%) & 2.7 (1.6\%) \\
+SIGE tiles 2 (all levels) & 63.7 (74\%) & 5.3 (6\%) & 8.5 (10\%) & 1.6 (2\%) & 2.0 (2\%) & 1.5 (2\%) & 1.4 (2\%) & 2.5 (3\%) & 0.1 (0\%) & 5.2 (5.9\%) \\
+SIGE tiles 4 (all levels) & 80.5 (77\%) & 5.3 (5\%) & 8.5 (8\%) & 1.6 (2\%) & 2.1 (2\%) & 1.5 (1\%) & 1.5 (1\%) & 2.9 (3\%) & 0.1 (0\%) & 5.2 (5.0\%) \\
+SIGE tiles 8 (all levels) & 135.7 (83\%) & 7.1 (4\%) & 8.5 (5\%) & 1.7 (1\%) & 2.6 (2\%) & 1.7 (1\%) & 1.7 (1\%) & 4.4 (3\%) & 0.1 (0\%) & 6.0 (3.6\%) \\
+Tiles 2 (16$\times$16) & 64.9 (75\%) & 5.2 (6\%) & 8.5 (10\%) & 1.5 (2\%) & 1.2 (1\%) & 1.5 (2\%) & 1.4 (2\%) & 2.7 (3\%) & 0.1 (0\%) & 4.2 (4.8\%) \\
+Tiles 4 (16$\times$16) & 80.3 (78\%) & 5.2 (5\%) & 8.5 (8\%) & 1.5 (1\%) & 1.2 (1\%) & 1.5 (1\%) & 1.5 (1\%) & 3.0 (3\%) & 0.1 (0\%) & 4.2 (4.1\%) \\
+Tiles 8 (16$\times$16) & 132.4 (84\%) & 6.6 (4\%) & 8.5 (5\%) & 1.5 (1\%) & 1.4 (1\%) & 1.5 (1\%) & 1.6 (1\%) & 4.4 (3\%) & 0.1 (0\%) & 4.5 (2.8\%) \\
+Edit mask only (k=0) & 59.3 (73\%) & 5.3 (6\%) & 8.5 (10\%) & 1.5 (2\%) & 1.2 (1\%) & 1.5 (2\%) & 1.4 (2\%) & 2.5 (3\%) & 0.1 (0\%) & 4.2 (5.2\%) \\
+Attention (ours), k=8 & 64.2 (74\%) & 5.2 (6\%) & 8.5 (10\%) & 1.5 (2\%) & 1.2 (1\%) & 1.5 (2\%) & 1.4 (2\%) & 2.6 (3\%) & 0.1 (0\%) & 4.2 (4.9\%) \\
+Attention (ours), k=16 & 64.7 (75\%) & 5.2 (6\%) & 8.5 (10\%) & 1.5 (2\%) & 1.2 (1\%) & 1.5 (2\%) & 1.4 (2\%) & 2.6 (3\%) & 0.1 (0\%) & 4.2 (4.9\%) \\
+Attention (ours), k=32 & 75.8 (78\%) & 5.2 (5\%) & 8.5 (9\%) & 1.5 (2\%) & 1.2 (1\%) & 1.2 (1\%) & 1.5 (1\%) & 2.8 (3\%) & 0.1 (0\%) & 3.9 (4.0\%) \\
+Attention (ours), k=64 & 80.3 (78\%) & 5.3 (5\%) & 8.5 (8\%) & 1.5 (1\%) & 1.2 (1\%) & 1.5 (1\%) & 1.5 (1\%) & 3.0 (3\%) & 0.1 (0\%) & 4.3 (4.1\%) \\
+Attention (ours), k=128 & 108.4 (81\%) & 6.5 (5\%) & 8.6 (6\%) & 1.5 (1\%) & 1.3 (1\%) & 1.6 (1\%) & 1.5 (1\%) & 3.6 (3\%) & 0.1 (0\%) & 4.5 (3.4\%) \\
+Random, k=32 & 75.3 (78\%) & 5.2 (5\%) & 8.4 (9\%) & 1.5 (2\%) & 1.2 (1\%) & 1.2 (1\%) & 1.5 (1\%) & 2.8 (3\%) & 0.1 (0\%) & 3.9 (4.0\%) \\
+Random, k=64 & 80.3 (78\%) & 5.3 (5\%) & 8.5 (8\%) & 1.5 (1\%) & 1.2 (1\%) & 1.5 (1\%) & 1.5 (1\%) & 3.0 (3\%) & 0.1 (0\%) & 4.3 (4.1\%) \\
+Nearest, k=32 & 75.6 (78\%) & 5.2 (5\%) & 8.5 (9\%) & 1.5 (2\%) & 1.2 (1\%) & 1.2 (1\%) & 1.5 (1\%) & 2.8 (3\%) & 0.1 (0\%) & 3.9 (4.0\%) \\
+Nearest, k=64 & 80.2 (78\%) & 5.2 (5\%) & 8.5 (8\%) & 1.5 (1\%) & 1.2 (1\%) & 1.5 (1\%) & 1.5 (1\%) & 3.0 (3\%) & 0.1 (0\%) & 4.3 (4.1\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{GPU-timeline span (CUDA events around each wrapper's forward, ms per CFG call, includes launch gaps). Dense SDXL reports all transformers together.}
+\label{tab:tok_modules}
+\begin{tabular}{lrrrrrr}
+\toprule
+Method & Transformers 16$\times$16 & Transformers 32$\times$32 & ResNets & Up/Down & Stem, head, embeddings & Total \\
+\midrule
+Dense SDXL & 137.0 & 25.2 & 12.7 & 1.4 & 1.3 & 177.6 \\
+SIGE (conv only) & 136.3 & 25.2 & 9.8 & 1.3 & 1.3 & 173.9 \\
+SIGE tiles 2 (all levels) & 67.5 & 9.9 & 9.8 & 1.3 & 1.3 & 89.8 \\
+SIGE tiles 4 (all levels) & 83.5 & 11.2 & 9.8 & 1.3 & 1.2 & 107.1 \\
+SIGE tiles 8 (all levels) & 138.6 & 15.3 & 9.8 & 1.3 & 1.3 & 166.4 \\
+Tiles 2 (16$\times$16) & 66.5 & 11.2 & 9.8 & 1.3 & 1.2 & 90.0 \\
+Tiles 4 (16$\times$16) & 82.5 & 11.2 & 9.8 & 1.3 & 1.3 & 106.0 \\
+Tiles 8 (16$\times$16) & 137.4 & 11.2 & 9.8 & 1.3 & 1.2 & 160.9 \\
+Edit mask only (k=0) & 60.8 & 11.2 & 9.8 & 1.3 & 1.2 & 84.4 \\
+Attention (ours), k=8 & 65.6 & 11.2 & 9.8 & 1.3 & 1.3 & 89.2 \\
+Attention (ours), k=16 & 66.2 & 11.2 & 9.8 & 1.3 & 1.2 & 89.7 \\
+Attention (ours), k=32 & 77.0 & 11.2 & 9.8 & 1.3 & 1.2 & 100.5 \\
+Attention (ours), k=64 & 82.1 & 11.2 & 9.8 & 1.3 & 1.3 & 105.8 \\
+Attention (ours), k=128 & 112.1 & 11.3 & 9.9 & 1.3 & 1.2 & 135.8 \\
+Random, k=32 & 77.0 & 11.2 & 9.8 & 1.3 & 1.3 & 100.6 \\
+Random, k=64 & 82.1 & 11.2 & 9.8 & 1.3 & 1.3 & 105.8 \\
+Nearest, k=32 & 77.0 & 11.2 & 9.8 & 1.3 & 1.2 & 100.5 \\
+Nearest, k=64 & 82.1 & 11.2 & 9.8 & 1.3 & 1.3 & 105.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{One CFG U-Net call on the edited latent (prompt 0). Setup = reference pass + mask reduction + token selection. Warmup = 1st call after setup − steady state (new shapes: cuBLAS / SDPA heuristics, allocator). Host = CPU time to enqueue the call (no sync). GPU busy = sum of kernel times (torch.profiler); GPU idle = wall − busy, i.e. time the GPU waits on launches / the host.}
+\label{tab:tok_anatomy5}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+Method & Tokens & Setup (ms) & 1st call & 2nd call & Steady & Warmup ovh. & Host enqueue & GPU busy & GPU idle & Kernels & Idle / kernel (µs) \\
+\midrule
+Dense SDXL & -- & 6.8 & 177.9 & 180.1 & 180.5 & -2.7 & 114.5 & 177.2 & 3.3 & 2830 & 1.18 \\
+SIGE (conv only) & -- & 215.8 & 175.9 & 173.5 & 175.0 & 1.0 & 109.8 & 172.6 & 2.4 & 2720 & 0.87 \\
+SIGE tiles 2 (all levels) & -- & 207.2 & 76.6 & 74.6 & 74.4 & 2.3 & 61.6 & 71.8 & 2.5 & 2987 & 0.85 \\
+SIGE tiles 4 (all levels) & -- & 197.0 & 88.7 & 87.7 & 87.9 & 0.8 & 61.8 & 85.4 & 2.5 & 2927 & 0.85 \\
+SIGE tiles 8 (all levels) & -- & 196.8 & 106.3 & 105.5 & 105.4 & 0.9 & 69.4 & 103.1 & 2.3 & 2926 & 0.80 \\
+Tiles 2 (16$\times$16) & 48 & 199.0 & 77.4 & 74.6 & 74.5 & 3.0 & 59.0 & 72.0 & 2.5 & 2890 & 0.85 \\
+Tiles 4 (16$\times$16) & 80 & 195.5 & 87.4 & 86.8 & 86.8 & 0.6 & 58.4 & 84.4 & 2.4 & 2830 & 0.84 \\
+Tiles 8 (16$\times$16) & 128 & 195.5 & 103.4 & 102.8 & 102.7 & 0.6 & 66.8 & 100.4 & 2.3 & 2830 & 0.83 \\
+Edit mask only (k=0) & 38 & 195.4 & 74.2 & 73.5 & 73.5 & 0.6 & 58.6 & 71.1 & 2.5 & 2889 & 0.85 \\
+Attention (ours), k=8 & 46 & 260.2 & 74.9 & 74.4 & 74.3 & 0.6 & 58.7 & 71.8 & 2.5 & 2889 & 0.86 \\
+Attention (ours), k=16 & 54 & 203.7 & 81.4 & 80.8 & 80.9 & 0.6 & 58.0 & 78.4 & 2.4 & 2829 & 0.86 \\
+Attention (ours), k=32 & 70 & 203.5 & 86.7 & 86.1 & 86.1 & 0.6 & 58.3 & 83.7 & 2.4 & 2829 & 0.84 \\
+Attention (ours), k=64 & 102 & 203.1 & 100.9 & 100.3 & 100.3 & 0.6 & 65.1 & 97.9 & 2.4 & 2829 & 0.86 \\
+Attention (ours), k=128 & 166 & 202.6 & 129.0 & 128.9 & 129.0 & 0.0 & 86.2 & 126.7 & 2.3 & 2888 & 0.80 \\
+Random, k=32 & 70 & 195.7 & 86.8 & 86.1 & 86.1 & 0.7 & 58.4 & 83.8 & 2.3 & 2828 & 0.82 \\
+Random, k=64 & 102 & 195.8 & 100.9 & 100.3 & 100.3 & 0.6 & 65.1 & 97.8 & 2.5 & 2828 & 0.87 \\
+Nearest, k=32 & 70 & 211.6 & 86.7 & 86.1 & 86.1 & 0.6 & 58.1 & 83.8 & 2.3 & 2828 & 0.82 \\
+Nearest, k=64 & 102 & 196.1 & 100.9 & 100.2 & 100.3 & 0.6 & 65.1 & 97.8 & 2.5 & 2827 & 0.88 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{One CFG U-Net call on the edited latent (prompt 0). Setup = reference pass + mask reduction + token selection. Warmup = 1st call after setup − steady state (new shapes: cuBLAS / SDPA heuristics, allocator). Host = CPU time to enqueue the call (no sync). GPU busy = sum of kernel times (torch.profiler); GPU idle = wall − busy, i.e. time the GPU waits on launches / the host.}
+\label{tab:tok_anatomy20}
+\begin{tabular}{lrrrrrrrrrrr}
+\toprule
+Method & Tokens & Setup (ms) & 1st call & 2nd call & Steady & Warmup ovh. & Host enqueue & GPU busy & GPU idle & Kernels & Idle / kernel (µs) \\
+\midrule
+Dense SDXL & 123 & 5.6 & 176.1 & 177.9 & 177.4 & -1.2 & 112.7 & 175.4 & 2.0 & 2822 & 0.72 \\
+SIGE (conv only) & -- & 193.2 & 175.7 & 174.4 & 175.2 & 0.6 & 109.5 & 172.9 & 2.3 & 2721 & 0.84 \\
+SIGE tiles 2 (all levels) & -- & 196.5 & 111.0 & 110.3 & 110.3 & 0.7 & 72.3 & 108.1 & 2.2 & 2968 & 0.75 \\
+SIGE tiles 4 (all levels) & -- & 195.1 & 139.2 & 138.5 & 138.8 & 0.4 & 93.2 & 136.5 & 2.3 & 3028 & 0.75 \\
+SIGE tiles 8 (all levels) & -- & 195.5 & 174.4 & 173.3 & 173.3 & 1.2 & 115.3 & 171.3 & 2.0 & 2968 & 0.68 \\
+Tiles 2 (16$\times$16) & 116 & 195.6 & 110.6 & 109.6 & 109.6 & 1.0 & 70.5 & 107.5 & 2.1 & 2872 & 0.74 \\
+Tiles 4 (16$\times$16) & 176 & 195.6 & 138.6 & 138.0 & 138.4 & 0.2 & 91.8 & 135.2 & 3.2 & 2931 & 1.10 \\
+Tiles 8 (16$\times$16) & 256 & 195.4 & 165.9 & 165.1 & 165.2 & 0.7 & 109.6 & 163.1 & 2.0 & 2871 & 0.71 \\
+Edit mask only (k=0) & 92 & 195.7 & 105.5 & 104.9 & 104.8 & 0.6 & 67.1 & 102.6 & 2.3 & 2871 & 0.79 \\
+Attention (ours), k=8 & 100 & 202.7 & 108.4 & 107.8 & 107.7 & 0.7 & 69.2 & 105.5 & 2.3 & 2871 & 0.78 \\
+Attention (ours), k=16 & 108 & 203.0 & 108.9 & 108.0 & 107.9 & 1.0 & 69.3 & 105.7 & 2.2 & 2870 & 0.77 \\
+Attention (ours), k=32 & 124 & 202.7 & 110.7 & 109.9 & 109.9 & 0.7 & 70.7 & 107.8 & 2.1 & 2870 & 0.72 \\
+Attention (ours), k=64 & 156 & 202.9 & 127.3 & 126.6 & 126.6 & 0.7 & 82.4 & 124.4 & 2.2 & 2870 & 0.75 \\
+Attention (ours), k=128 & 220 & 203.1 & 161.9 & 161.3 & 161.9 & -0.0 & 107.2 & 159.1 & 2.8 & 2870 & 0.98 \\
+Random, k=32 & 124 & 195.4 & 110.9 & 110.0 & 109.9 & 1.0 & 70.7 & 107.8 & 2.1 & 2870 & 0.75 \\
+Random, k=64 & 156 & 195.6 & 127.2 & 126.6 & 126.6 & 0.6 & 82.5 & 124.4 & 2.1 & 2869 & 0.75 \\
+Nearest, k=32 & 124 & 196.5 & 110.7 & 109.9 & 109.9 & 0.8 & 70.7 & 107.8 & 2.1 & 2869 & 0.73 \\
+Nearest, k=64 & 156 & 195.8 & 127.7 & 126.6 & 126.6 & 1.1 & 82.4 & 124.4 & 2.2 & 2869 & 0.76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Cost of recording the 16$\times$16 attention maps in the reference (full) pass, of reducing the masks and picking the tokens (set\_masks), and the process cold start (first dense U-Net calls after loading).}
+\label{tab:tok_refpass}
+\begin{tabular}{lr}
+\toprule
+Item & ms \\
+\midrule
+Reference pass, plain & 180.31 $\pm$ 0.12 \\
+Reference pass, with attention capture & 186.28 $\pm$ 0.22 \\
+set\_masks + token selection (tiles) & 14.47 \\
+set\_masks + token selection (attention top-k) & 15.74 \\
+Dense U-Net call #1 after model load & 202.67 \\
+Dense U-Net call #2 after model load & 180.31 \\
+Dense U-Net call #3 after model load & 180.14 \\
+Dense U-Net call #4 after model load & 179.77 \\
+Dense U-Net call #5 after model load & 180.42 \\
+Dense U-Net call #6 after model load & 180.47 \\
+\bottomrule
+\end{tabular}
+\end{table}

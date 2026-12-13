@@ -1,0 +1,93 @@
+\begin{table}[h]
+  \centering
+  \caption{Attention-guided token selection vs.\ SIGE attention tiles and a random control at $512\times512$ with a 10\% target edit (A100). Tokens is the number of the 256 tokens at the $16\times16$ level that are recomputed in each of its 60 transformer blocks; all other layers are identical to SIGE (conv+attn). Speedup is one U-Net call (both guidance branches) relative to dense SDXL. PSNR / LPIPS compare the final output with dense SDXL; $\pm$ is the standard deviation across the three prompts.}
+  \label{tab:tokensel}
+  \small
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Selection & Tokens & GMACs & Speedup & PSNR $\uparrow$ & LPIPS $\downarrow$ \\
+    \midrule
+    Dense SDXL & 256 & 1589 & $1.00\times$ & -- & -- \\
+    \midrule
+    Tiles, size 2 & 80 & 556 & $2.02\times$ & $24.98 \pm 1.61$ & $0.073 \pm 0.028$ \\
+    Tiles, size 4 & 128 & 748 & $1.67\times$ & $28.34 \pm 2.81$ & $0.049 \pm 0.030$ \\
+    Tiles, size 8 & 256 & 1258 & $1.07\times$ & $27.90 \pm 2.09$ & $0.054 \pm 0.019$ \\
+    \midrule
+    Edit mask only ($k=0$) & 59 & 494 & $2.15\times$ & $24.37 \pm 0.59$ & $0.085 \pm 0.012$ \\
+    Attention, $k=8$ & 67 & 524 & $2.04\times$ & $24.47 \pm 0.44$ & $0.084 \pm 0.008$ \\
+    Attention, $k=16$ & 75 & 553 & $2.02\times$ & $24.51 \pm 0.73$ & $0.085 \pm 0.010$ \\
+    Attention, $k=32$ & 91 & 612 & $1.81\times$ & $24.87 \pm 0.55$ & $0.083 \pm 0.010$ \\
+    Attention, $k=64$ & 123 & 730 & $1.69\times$ & $28.84 \pm 2.51$ & $0.045 \pm 0.025$ \\
+    Attention, $k=128$ & 187 & 965 & $1.30\times$ & $28.67 \pm 3.32$ & $0.052 \pm 0.023$ \\
+    \midrule
+    Random, $k=8$ & 67 & 524 & $2.04\times$ & $24.38 \pm 0.59$ & $0.086 \pm 0.010$ \\
+    Random, $k=16$ & 75 & 553 & $2.02\times$ & $24.15 \pm 0.44$ & $0.088 \pm 0.012$ \\
+    Random, $k=32$ & 91 & 612 & $1.80\times$ & $24.27 \pm 0.44$ & $0.086 \pm 0.008$ \\
+    Random, $k=64$ & 123 & 730 & $1.69\times$ & $24.32 \pm 0.59$ & $0.083 \pm 0.011$ \\
+    Random, $k=128$ & 187 & 965 & $1.31\times$ & $27.21 \pm 3.33$ & $0.062 \pm 0.025$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \caption{Attention-guided selection across edit sizes ($512\times512$, A100). Tiles of size 4 is the SIGE (conv+attn) default. Random uses the same token budget as attention with the same $k$. Mean $\pm$ standard deviation across the three prompts.}
+  \label{tab:tokensel-editsize}
+  \small
+  \begin{tabular}{rlrrrr}
+    \toprule
+    Edit & Selection & Tokens & Speedup & PSNR $\uparrow$ & LPIPS $\downarrow$ \\
+    \midrule
+    5.9\% & Tiles, size 4 & 80 & $2.06\times$ & $29.99 \pm 2.67$ & $0.024 \pm 0.007$ \\
+     & Attention, $k=32$ & 70 & $2.10\times$ & $30.08 \pm 2.70$ & $0.024 \pm 0.006$ \\
+     & Attention, $k=64$ & 102 & $1.80\times$ & $30.06 \pm 2.82$ & $0.025 \pm 0.007$ \\
+     & Random, $k=64$ & 102 & $1.80\times$ & $30.76 \pm 1.06$ & $0.021 \pm 0.003$ \\
+    \midrule
+    11.4\% & Tiles, size 4 & 128 & $1.67\times$ & $28.34 \pm 2.81$ & $0.049 \pm 0.030$ \\
+     & Attention, $k=32$ & 91 & $1.81\times$ & $24.87 \pm 0.55$ & $0.083 \pm 0.010$ \\
+     & Attention, $k=64$ & 123 & $1.69\times$ & $28.84 \pm 2.51$ & $0.045 \pm 0.025$ \\
+     & Random, $k=64$ & 123 & $1.69\times$ & $24.32 \pm 0.59$ & $0.083 \pm 0.011$ \\
+    \midrule
+    22.3\% & Tiles, size 4 & 176 & $1.28\times$ & $27.17 \pm 4.61$ & $0.080 \pm 0.053$ \\
+     & Attention, $k=32$ & 124 & $1.61\times$ & $25.86 \pm 4.72$ & $0.105 \pm 0.067$ \\
+     & Attention, $k=64$ & 156 & $1.41\times$ & $26.43 \pm 4.94$ & $0.083 \pm 0.056$ \\
+     & Random, $k=64$ & 156 & $1.41\times$ & $22.00 \pm 2.33$ & $0.145 \pm 0.042$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \caption{PSNR (dB) / LPIPS vs.\ dense SDXL per prompt at a 10\% target edit (A100). In prompts 0 and 1 the stroke is blended into existing scene structure (mist over the lake, a building facade), so all methods stay close to dense SDXL. In prompt 2 the stroke becomes a new object on the table whose shape and orientation change with small changes in which tokens are recomputed; PSNR and LPIPS against dense SDXL penalize such a plausible but different object. Prompt 2 therefore spreads the methods by 4.1\,dB (25.3--29.3\,dB) and lowers the three-prompt means at $k=128$, while tiles of size 4 and attention with $k=64$ are unaffected. ``Nearest'' adds the $k$ tokens closest to the edit.}
+  \label{tab:tokensel-prompts}
+  \small
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Selection & Prompt 0 & Prompt 1 & Prompt 2 & Mean (0, 1) & Mean (all) \\
+    \midrule
+    Tiles, size 4 & 24.54 / 0.092 & 31.25 / 0.029 & 29.23 / 0.027 & 27.90 / 0.061 & 28.34 / 0.049 \\
+    Attention, $k=64$ & 25.56 / 0.080 & 31.65 / 0.028 & 29.32 / 0.026 & 28.60 / 0.054 & 28.84 / 0.045 \\
+    Attention, $k=128$ & 26.73 / 0.075 & 33.33 / 0.020 & 25.94 / 0.060 & 30.03 / 0.047 & 28.67 / 0.052 \\
+    Nearest, $k=128$ & 26.88 / 0.073 & 33.45 / 0.019 & 26.12 / 0.062 & 30.16 / 0.046 & 28.82 / 0.052 \\
+    Random, $k=128$ & 24.47 / 0.093 & 31.90 / 0.031 & 25.25 / 0.062 & 28.19 / 0.062 & 27.21 / 0.062 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \caption{GPU time of one U-Net call at a 10\% target edit (A100, prompt 0), from the PyTorch profiler. Gather/scatter includes SIGE's gather/scatter kernels, token index selection and copies, and the key/value cache copies. GPU idle is the wall time not covered by any kernel (kernel launch and host overhead). Throughput is GMACs divided by GPU busy time.}
+  \label{tab:tokensel-kernels}
+  \small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    Method & Wall (ms) & GEMM (ms) & Gather/scatter (ms) & GPU idle (ms) & Kernels & GMACs/ms \\
+    \midrule
+    Dense SDXL & 177.3 & 145.4 & 1.9 (1.1\%) & 2.4 & 2826 & 9.08 \\
+    Tiles, size 4 & 106.3 & 80.5 & 5.2 (5.0\%) & 2.3 & 2930 & 7.20 \\
+    Edit mask only & 83.6 & 59.3 & 4.2 (5.2\%) & 2.3 & 2833 & 6.08 \\
+    Attention, $k=64$ & 104.9 & 80.3 & 4.3 (4.1\%) & 2.1 & 2832 & 7.10 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
