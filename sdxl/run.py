@@ -14,6 +14,7 @@ import torch
 from PIL import Image
 
 from metrics import lpips, psnr
+from sige_sdxl.patch import POLICIES, TokenPolicy
 from sige_sdxl.pipeline import SIGESDXLEditor
 
 
@@ -31,6 +32,10 @@ def main():
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--preserve_unedited", action="store_true",
                    help="keep the image outside the edit mask (inpainting-style latent blending)")
+    p.add_argument("--token_policy", default="tile", choices=POLICIES,
+                   help="how sige_conv_attn picks the tokens it recomputes at the lowest transformer level "
+                        "(see TOKEN_SELECTION.md)")
+    p.add_argument("--k", type=int, default=64, help="extra tokens for the attn / random / near policies")
     p.add_argument("--output_dir", default="outputs/run")
     p.add_argument("--model_id", default="stabilityai/stable-diffusion-xl-base-1.0")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
@@ -45,6 +50,9 @@ def main():
 
     editor = SIGESDXLEditor(args.model_id, args.device, text_encoders_on_cpu=args.text_encoders_on_cpu,
                             offload_vae=args.offload_vae)
+    # the policy applies to SDXL's lowest transformer level: 16x16 tokens at 512 px, 32x32 at 1024 px
+    grid = args.size // 32
+    editor.sige.set_token_policy(TokenPolicy(args.token_policy, k=args.k, res=(grid,)))
     results = {}
     for cfg in args.configs:
         r = editor.edit(
@@ -56,6 +64,9 @@ def main():
         results[cfg] = r
         ms = np.mean(r.unet_ms[2:]) if len(r.unet_ms) > 2 else np.mean(r.unet_ms)
         print("[%s] edit ratio %.2f%% | U-Net (edited image, CFG batch) %.1f ms/step" % (cfg, 100 * r.edit_ratio, ms))
+        if r.n_selected:
+            print("    %s: %d of %d tokens recomputed at %dx%d (%d in the edit mask)"
+                  % (args.token_policy, r.n_selected[0], grid * grid, grid, grid, r.n_edit_tokens))
 
     summary = {}
     if "dense" in results:
