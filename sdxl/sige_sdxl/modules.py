@@ -257,8 +257,40 @@ class SIGETransformer2D(_SIGEWrapper):
         self.token_idx: Optional[torch.Tensor] = None  # flat spatial index of each valid active token
         self.token_pos: Optional[torch.Tensor] = None  # position of that token in the gathered token list
 
+        # Token-selection path (attention-guided token caching). When ``sel_idx`` is set, sparse mode
+        # recomputes exactly these flat token indices instead of the tokens of the active SIGE tiles.
+        self.sel_idx: Optional[torch.Tensor] = None
+        # Resolutions (h, w) at which the full pass records the self-attention map.
+        self.capture_res: set = set()
+        self.attn_sum: Optional[torch.Tensor] = None  # sum over captured blocks of mean_{batch, heads} softmax(QK^T)
+        self.attn_count = 0
+
+    @property
+    def res(self):
+        return None if self.gather.input_res is None else tuple(self.gather.input_res)
+
     def clear_cache(self):
         self.cached_kv = [None] * len(self.orig.transformer_blocks)
+        self.reset_attention()
+
+    def reset_attention(self):
+        self.attn_sum = None
+        self.attn_count = 0
+
+    def attention_map(self) -> Optional[torch.Tensor]:
+        """[HW, HW] self-attention probabilities (row = query token, column = key token) of the last full
+        pass(es), averaged over CFG batch, heads and the transformer blocks of this layer."""
+        return None if self.attn_count == 0 else self.attn_sum / self.attn_count
+
+    def _capture(self, attn: nn.Module, q: torch.Tensor, k: torch.Tensor):
+        b, n, _ = q.shape
+        heads = attn.heads
+        d = q.shape[-1] // heads
+        qh = q.view(b, n, heads, d).transpose(1, 2)
+        kh = k.view(b, -1, heads, d).transpose(1, 2)
+        p = torch.softmax(torch.matmul(qh, kh.transpose(-1, -2)) * attn.scale, dim=-1).mean(dim=(0, 1))
+        self.attn_sum = p if self.attn_sum is None else self.attn_sum + p
+        self.attn_count += 1
 
     def set_mask(self, masks, cache, timestamp):
         if self.timestamp == timestamp:
@@ -287,7 +319,10 @@ class SIGETransformer2D(_SIGEWrapper):
         if self.mode == "full":
             out = self._full_forward(hidden_states, encoder_hidden_states)
         elif self.mode == "sparse":
-            out = self._sparse_forward(hidden_states, encoder_hidden_states)
+            if self.sel_idx is not None:
+                out = self._sparse_token_forward(hidden_states, encoder_hidden_states)
+            else:
+                out = self._sparse_forward(hidden_states, encoder_hidden_states)
         else:
             raise NotImplementedError("Unknown mode [%s]" % self.mode)
         return _Output((out,))
@@ -306,12 +341,16 @@ class SIGETransformer2D(_SIGEWrapper):
         if self.use_linear_projection:
             t = o.proj_in(t)
 
+        capture = (h, w) in self.capture_res
         for i, blk in enumerate(o.transformer_blocks):
             n = blk.norm1(t)
             k = blk.attn1.to_k(n)
             v = blk.attn1.to_v(n)
             self.cached_kv[i] = (k.contiguous(), v.contiguous())
-            t = _attention(blk.attn1, blk.attn1.to_q(n), k, v) + t
+            q = blk.attn1.to_q(n)
+            if capture:
+                self._capture(blk.attn1, q, k)
+            t = _attention(blk.attn1, q, k, v) + t
             t = self._cross_attn_ff(blk, t, context)
 
         if self.use_linear_projection:
@@ -356,10 +395,46 @@ class SIGETransformer2D(_SIGEWrapper):
             xb = conv_no_pad(o.proj_out, xb)
         return self.scatter(xb, residual)
 
+    # -- sparse, selected tokens ------------------------------------------------------------------
+    def _sparse_token_forward(self, x: torch.Tensor, context: Optional[torch.Tensor]) -> torch.Tensor:
+        """Recompute exactly the tokens in ``self.sel_idx`` (any set, not tile-aligned).
+
+        Same math as ``_sparse_forward``, but the gather / scatter are plain index_select / index_copy on the
+        flattened map, so the active set can be the edit mask plus arbitrary extra tokens.
+        """
+        o = self.orig
+        b, c_in, h, w = x.shape
+        idx = self.sel_idx
+        xf = x.reshape(b, c_in, h * w)
+        res_a = xf.index_select(2, idx)  # [b, c, n] residual at the selected tokens
+        xa = res_a * self.scale.view(b, c_in, 1) + self.shift.view(b, c_in, 1)  # GroupNorm, cached stats
+        t = xa.transpose(1, 2)  # [b, n, c]
+        if self.use_linear_projection:
+            t = o.proj_in(t)
+        else:
+            t = F.linear(t, o.proj_in.weight.flatten(1), o.proj_in.bias)
+
+        for i, blk in enumerate(o.transformer_blocks):
+            n = blk.norm1(t)
+            k_full, v_full = self.cached_kv[i]
+            k_full = k_full.index_copy(1, idx, blk.attn1.to_k(n))
+            v_full = v_full.index_copy(1, idx, blk.attn1.to_v(n))
+            t = _attention(blk.attn1, blk.attn1.to_q(n), k_full, v_full) + t
+            t = self._cross_attn_ff(blk, t, context)
+
+        if self.use_linear_projection:
+            t = o.proj_out(t)
+        else:
+            t = F.linear(t, o.proj_out.weight.flatten(1), o.proj_out.bias)
+        out_a = t.transpose(1, 2) + res_a  # [b, c, n]
+        cached = self.scatter.original_outputs[self.scatter.cache_id]
+        return cached.reshape(b, -1, h * w).index_copy(2, idx, out_a).view(cached.shape)
+
     @staticmethod
     def _cross_attn_ff(blk: nn.Module, t: torch.Tensor, context: Optional[torch.Tensor]) -> torch.Tensor:
         n = blk.norm2(t)
         ctx = n if context is None else context
-        t = _attention(blk.attn2, blk.attn2.to_q(n), blk.attn2.to_k(ctx), blk.attn2.to_v(ctx)) + t
+        k, v = blk.attn2.to_k(ctx), blk.attn2.to_v(ctx)
+        t = _attention(blk.attn2, blk.attn2.to_q(n), k, v) + t
         t = blk.ff(blk.norm3(t)) + t
         return t
