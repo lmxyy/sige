@@ -14,6 +14,7 @@ the original image. This is the base implementation for the experiments in the p
 | SDEdit pipeline | `sige_sdxl/pipeline.py` | Original and edited images are encoded and noised with the **same** noise. At every DDIM step the original latent runs a `full` pass (fills caches) and the edited latent a `sparse` pass. Also has `profile_unet` for MACs and latency. |
 | Correctness test | `test_equivalence.py` | Checks that sparse equals dense when nothing is edited (all-active and partial masks), and reports the approximation error for real edits. |
 | Experiments | `benchmark.py`, `run.py`, `edits.py`, `metrics.py` | Edit-size × resolution × config sweep → `results.csv`; single-edit runner; synthetic stroke edits of controlled size; PSNR / LPIPS. |
+| Attention-guided token selection | `sige_sdxl/patch.py` (`TokenPolicy`), `token_select.py` | Extension: recompute the edit-mask tokens plus the `k` tokens that attend most to them (reference-pass attention) instead of SIGE's attention tiles. See [TOKEN_SELECTION.md](TOKEN_SELECTION.md). |
 
 The stem (`conv_in`), output head and time/text embeddings stay dense, as in SIGE's SD1.x port. The VAE is dense
 (the proposal measures the U-Net).

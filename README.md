@@ -46,6 +46,15 @@ python compare_gpus.py ablation_results  # ablation_results/cross_gpu.{csv,tex}
 
 The resulting MACs should match our results, while the latency and speedup depend on the GPU. PSNR / LPIPS should land within a few dB as images differ slightly between GPUs due to floating-point differences (see the hardware analysis in our report).
 
+**5. Extension: attention-guided token selection.** Instead of SIGE's attention tiles, recompute the edited tokens plus the `k` tokens that attend most to them. The method, a tutorial and the results are in [`sdxl/TOKEN_SELECTION.md`](sdxl/TOKEN_SELECTION.md):
+
+```bash
+cd sdxl
+python test_token_select.py --device cpu   # correctness checks
+bash run_token_select.sh                   # experiments (~1.5 h on an A100)
+```
+
+
 
 
 ## Spatially Incremental Generative Engine (SIGE)
